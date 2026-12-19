@@ -21,6 +21,7 @@ package de.cyface.app.digural.upload
 import android.app.Service
 import android.content.Intent
 import android.os.IBinder
+import de.cyface.app.digural.BuildConfig
 import de.cyface.app.digural.auth.WebdavAuth
 import de.cyface.app.digural.auth.WebdavAuthenticator
 import de.cyface.persistence.DefaultPersistenceBehaviour
@@ -66,6 +67,7 @@ class WebdavSyncService : Service() {
                         persistence.attachmentDao,
                         persistence.measurementRepository,
                         applicationContext,
+                        BuildConfig.webdavBaseFolder,
                     ),
                     MAX_MEASUREMENT_UPLOAD_BYTES,
                 )

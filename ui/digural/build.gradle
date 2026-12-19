@@ -55,6 +55,12 @@ android {
 
         testInstrumentationRunner = rootProject.ext.testInstrumentationRunner
 
+        // WebDAV folder below the user's root for the uploads
+        def webdavBaseFolder = project.findProperty(
+                'digural.webdav_base_folder') ?: 'digural-upload'
+        buildConfigField "String", "webdavBaseFolder",
+                "\"${webdavBaseFolder}\""
+
         // Placeholders for AndroidManifest.xml
         manifestPlaceholders = [
                 // Load Google Maps API key
