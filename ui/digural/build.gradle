@@ -55,9 +55,16 @@ android {
 
         testInstrumentationRunner = rootProject.ext.testInstrumentationRunner
 
-        // WebDAV folder below the user's root for the uploads
+        // WebDAV folder below the user's root for the uploads. Fail the
+        // build on an unusable value, the uploader would crash at runtime.
         def webdavBaseFolder = project.findProperty(
-                'digural.webdav_base_folder') ?: 'digural-upload'
+                'digural.webdav_base_folder')?.toString()?.trim() ?:
+                'digural-upload'
+        if (!webdavBaseFolder.split('/').any { !it.trim().isEmpty() }) {
+            throw new GradleException(
+                    "digural.webdav_base_folder has no folder name: " +
+                    "'${webdavBaseFolder}'")
+        }
         buildConfigField "String", "webdavBaseFolder",
                 "\"${webdavBaseFolder}\""
 
