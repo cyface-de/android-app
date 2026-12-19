@@ -521,6 +521,12 @@ class WebdavUploader(
         private const val MEASUREMENT_FILE_FILENAME = "measurement.ccyf"
 
         /**
+         * The allowed folder names of the base folder, as they go into URLs
+         * unencoded.
+         */
+        private val SEGMENT_PATTERN = Regex("[A-Za-z0-9._-]+")
+
+        /**
          * Adds a trailing slash to the server URL or leaves an existing trailing slash untouched.
          *
          * @param url The url to format.
@@ -542,7 +548,9 @@ class WebdavUploader(
          * `https://some.url/remote.php/dav`.
          * @param login The user ID in the WebDAV path.
          * @param baseFolder The folder, e.g. `digural-upload` or `a/b`.
-         * Leading, trailing and duplicate slashes are ignored.
+         * Leading, trailing and duplicate slashes and spaces around them
+         * are ignored. Folder names may contain only `A-Z`, `a-z`, `0-9`,
+         * `.`, `_` and `-`, and must not be `.` or `..`.
          * @return The folder URLs without trailing slash.
          */
         fun baseDirectories(
@@ -550,8 +558,17 @@ class WebdavUploader(
             login: String,
             baseFolder: String,
         ): List<String> {
-            val segments = baseFolder.split("/").filter { it.isNotBlank() }
+            val segments = baseFolder.split("/")
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
             require(segments.isNotEmpty()) { "Empty WebDAV base folder" }
+            segments.forEach {
+                val valid = SEGMENT_PATTERN.matches(it) &&
+                    it != "." && it != ".."
+                require(valid) {
+                    "Invalid WebDAV base folder name: $it"
+                }
+            }
             val userRoot =
                 returnUrlWithTrailingSlash(apiEndpoint) + "files/$login"
             return segments.runningFold(userRoot) { parent, segment ->

@@ -59,9 +59,26 @@ class WebdavUploaderTest {
         assertEquals(listOf("$USER_ROOT/a"), result)
     }
 
+    @Test
+    fun trimsSpacesAroundSlashes() {
+        val result = WebdavUploader.baseDirectories(API, LOGIN, " a / b ")
+
+        assertEquals(listOf("$USER_ROOT/a", "$USER_ROOT/a/b"), result)
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun rejectsEmptyFolder() {
         WebdavUploader.baseDirectories(API, LOGIN, " / ")
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsUrlCharacters() {
+        WebdavUploader.baseDirectories(API, LOGIN, "uploads#2026")
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsParentFolder() {
+        WebdavUploader.baseDirectories(API, LOGIN, "../shared")
     }
 
     companion object {

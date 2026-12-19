@@ -55,18 +55,25 @@ android {
 
         testInstrumentationRunner = rootProject.ext.testInstrumentationRunner
 
-        // WebDAV folder below the user's root for the uploads. Fail the
-        // build on an unusable value, the uploader would crash at runtime.
+        // WebDAV folder below the user's root for the uploads. Segments
+        // are pasted into URLs, so allow only URL-safe names (like
+        // WebdavUploader.baseDirectories) and fail the build otherwise.
         def webdavBaseFolder = project.findProperty(
                 'digural.webdav_base_folder')?.toString()?.trim() ?:
                 'digural-upload'
-        if (!webdavBaseFolder.split('/').any { !it.trim().isEmpty() }) {
+        def webdavSegments = webdavBaseFolder.split('/')
+                .collect { it.trim() }.findAll { !it.isEmpty() }
+        def invalidSegment = webdavSegments.find {
+            !(it ==~ /[A-Za-z0-9._-]+/) || it == '.' || it == '..'
+        }
+        if (webdavSegments.isEmpty() || invalidSegment != null) {
             throw new GradleException(
-                    "digural.webdav_base_folder has no folder name: " +
-                    "'${webdavBaseFolder}'")
+                    "Invalid digural.webdav_base_folder " +
+                    "'${webdavBaseFolder}': use folder names of " +
+                    "A-Z, a-z, 0-9, '.', '_' and '-' separated by '/'")
         }
         buildConfigField "String", "webdavBaseFolder",
-                "\"${webdavBaseFolder}\""
+                "\"${webdavSegments.join('/')}\""
 
         // Placeholders for AndroidManifest.xml
         manifestPlaceholders = [

@@ -89,7 +89,9 @@ The Digural app uploads via WebDAV, for example into a Nextcloud. Set
 Nextcloud `https://<host>/remote.php/dav`. The app uploads into
 `files/<login>/<folder>/` below this endpoint. The optional property
 `digural.webdav_base_folder` sets `<folder>` (default `digural-upload`,
-subfolders like `a/b` are allowed). The app creates missing folders.
+subfolders like `a/b` are allowed). Folder names may contain only
+`A-Z`, `a-z`, `0-9`, `.`, `_` and `-`, otherwise the build fails. The
+app creates missing folders.
 In a Nextcloud, `<login>` is the user ID, not the e-mail address.
 
 
