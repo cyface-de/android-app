@@ -76,6 +76,8 @@ import javax.net.ssl.SSLException
  *
  * @author Armin Schnabel
  * @property apiEndpoint An API endpoint running a Webdav data collector service, like `https://some.url/api/v3`
+ * @property baseFolder The folder below the user's WebDAV root to upload
+ * into, e.g. `digural-upload` or `a/b`. Missing folders are created.
  */
 class WebdavUploader(
     private val apiEndpoint: String,
@@ -85,7 +87,14 @@ class WebdavUploader(
     private val attachmentDao: AttachmentDao?,
     private val measurementRepository: MeasurementRepository?,
     private val context: Context,
+    private val baseFolder: String,
 ) : Uploader {
+
+    /**
+     * The URLs of [baseFolder] and its parent folders, outermost first.
+     */
+    private val baseDirectories =
+        baseDirectories(apiEndpoint, login, baseFolder)
 
     /**
      * OkHttpClient tuned for image-heavy WebDAV uploads.
@@ -207,7 +216,8 @@ class WebdavUploader(
         try {
             @Suppress("SpellCheckingInspection")
             // For Webdav we use another directory structure than in the Collector API, here we use:
-            // /files/<login>/digural-upload/<YYYY>_<MM>_<DD>/<deviceId>_<measurementId>/imgs
+            // /files/<login>/<baseFolder>/<YYYY>_<MM>_<DD>/
+            //   <deviceId>_<measurementId>/imgs
             // But the API uses /measurements/<deviceId>/<measurementId>/attachments
             return URL(imagesDirectory(uploadable))
         } catch (e: Exception) {
@@ -252,7 +262,7 @@ class WebdavUploader(
             .format(DateTimeFormatter.ofPattern("yyyy_MM_dd"))
 
         // The same user is used on all devices, so no user id is stored in the path.
-        return returnUrlWithTrailingSlash(apiEndpoint) + "files/${login}/digural-upload/$date"
+        return "${baseDirectories.last()}/$date"
     }
 
     @Throws(UploadFailed::class)
@@ -402,6 +412,7 @@ class WebdavUploader(
      */
     private fun ensureDeviceMeasurementDirectoryExists(uploadable: Uploadable) {
         if (!sardine.exists(deviceMeasurementDirectory(uploadable))) {
+            baseDirectories.forEach { ensureDirectoryExists(sardine, it) }
             ensureDirectoryExists(sardine, dateDirectory(uploadable))
             ensureDirectoryExists(sardine, deviceMeasurementDirectory(uploadable))
         }
@@ -510,6 +521,12 @@ class WebdavUploader(
         private const val MEASUREMENT_FILE_FILENAME = "measurement.ccyf"
 
         /**
+         * The allowed folder names of the base folder, as they go into URLs
+         * unencoded.
+         */
+        private val SEGMENT_PATTERN = Regex("[A-Za-z0-9._-]+")
+
+        /**
          * Adds a trailing slash to the server URL or leaves an existing trailing slash untouched.
          *
          * @param url The url to format.
@@ -521,6 +538,42 @@ class WebdavUploader(
             } else {
                 "$url/"
             }
+        }
+
+        /**
+         * Returns the URLs of the base folder and of each parent folder below
+         * the user's root, outermost first.
+         *
+         * @param apiEndpoint The WebDAV endpoint, e.g.
+         * `https://some.url/remote.php/dav`.
+         * @param login The user ID in the WebDAV path.
+         * @param baseFolder The folder, e.g. `digural-upload` or `a/b`.
+         * Leading, trailing and duplicate slashes and spaces around them
+         * are ignored. Folder names may contain only `A-Z`, `a-z`, `0-9`,
+         * `.`, `_` and `-`, and must not be `.` or `..`.
+         * @return The folder URLs without trailing slash.
+         */
+        fun baseDirectories(
+            apiEndpoint: String,
+            login: String,
+            baseFolder: String,
+        ): List<String> {
+            val segments = baseFolder.split("/")
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+            require(segments.isNotEmpty()) { "Empty WebDAV base folder" }
+            segments.forEach {
+                val valid = SEGMENT_PATTERN.matches(it) &&
+                    it != "." && it != ".."
+                require(valid) {
+                    "Invalid WebDAV base folder name: $it"
+                }
+            }
+            val userRoot =
+                returnUrlWithTrailingSlash(apiEndpoint) + "files/$login"
+            return segments.runningFold(userRoot) { parent, segment ->
+                "$parent/$segment"
+            }.drop(1)
         }
     }
 }

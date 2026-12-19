@@ -61,6 +61,8 @@ cyface.emulator_oauth_discovery=
 # Digural UI >>>>>>>>>>>>>>
 digural.api=
 digural.staging_api=
+# Optional, default: digural-upload
+digural.webdav_base_folder=
 # <<<<<<<<<<<<<< Digural
 
 # keep an empty line at the end for the CI to inject new lines easily

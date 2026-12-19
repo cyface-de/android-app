@@ -84,6 +84,16 @@ digural.api=https://some.digural.url.com
 
 The other build types read the same properties with a prefix: `cyface.staging_*` (also `cyface.staging_user` and `cyface.staging_password`), `cyface.demo_*`, `cyface.emulator_*`, `cyface.local_*` and `digural.staging_api`. See the `buildConfigField` lines in `ui/*/build.gradle`. The CI uses the mock API `https://demo.cyface.de`, which accepts all credentials, so that the UI tests can skip the login.
 
+The Digural app uploads via WebDAV, for example into a Nextcloud. Set
+`digural.api` and `digural.staging_api` to the WebDAV endpoint, for a
+Nextcloud `https://<host>/remote.php/dav`. The app uploads into
+`files/<login>/<folder>/` below this endpoint. The optional property
+`digural.webdav_base_folder` sets `<folder>` (default `digural-upload`,
+subfolders like `a/b` are allowed). Folder names may contain only
+`A-Z`, `a-z`, `0-9`, `.`, `_` and `-`, otherwise the build fails. The
+app creates missing folders.
+In a Nextcloud, `<login>` is the user ID, not the e-mail address.
+
 
 [[developer-guide]]
 == Developer Guide

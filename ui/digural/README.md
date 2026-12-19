@@ -6,6 +6,8 @@ This subproject contains an implementation of the Cyface App used for the mFUND 
 
 To build this application successfully, the correct properties must be set in gradle.properties at the root of this repository.
 To upload captured data set `digural.staging_api` to an appropriate WebDAV server address.
+Optionally set `digural.webdav_base_folder` to the upload folder below the
+user's WebDAV root (default `digural-upload`). See the main `README.adoc`.
 
 Also there must be a file called `sentry.properties` with the proper [Sentry](https://sentry.io/welcome/) settings.
 An example looks like:
